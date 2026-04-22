@@ -3263,3 +3263,34 @@ func TestScheduler_WithStopDateTime_JobRemovedAfterStopTime(t *testing.T) {
 		require.NoError(t, s.Shutdown())
 	})
 }
+
+func TestScheduler_WithStopDateTime_JobRemovedAfterStopTime_extended(t *testing.T) {
+	t.Skip("Long running Test")
+	defer verifyNoGoroutineLeaks(t)
+
+	t.Run("job is removed from scheduler after stop time elapses", func(t *testing.T) {
+		monitor := newTestSchedulerMonitor()
+		s := newTestScheduler(t, WithSchedulerMonitor(monitor))
+		x := 0
+		f := func() { x++ }
+		_, err := s.NewJob(
+			CronJob("* * * * * *", true),
+			NewTask(f),
+			WithStopAt(WithStopDateTime(time.Now().Add(10*time.Second))),
+			WithStartAt(WithStartImmediately()),
+		)
+		require.NoError(t, err)
+
+		s.Start()
+
+		require.Eventually(t, func() bool {
+			return len(s.Jobs()) == 0
+		}, 20*time.Second, 500*time.Millisecond, "job should be removed after stop time")
+
+		require.InDelta(t, 10, x, 1)
+
+		assert.GreaterOrEqual(t, monitor.getJobUnregCount(), int64(1), "monitor should receive JobUnregistered notification")
+
+		require.NoError(t, s.Shutdown())
+	})
+}

@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/davecgh/go-spew/spew"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -118,6 +119,7 @@ func (t *testSchedulerMonitor) JobUnregistered(job Job) {
 	defer t.mu.Unlock()
 	atomic.AddInt64(&t.jobUnregCount, 1)
 	t.jobUnregCalls = append(t.jobUnregCalls, job)
+	spew.Dump(fmt.Sprintf("unregistered Job %s", job.ID().String()))
 }
 
 func (t *testSchedulerMonitor) JobStarted(job Job) {
